@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пространство Видео</title>
+<style>
+:root{--bg:#f4f7fb;--panel:#ffffff;--panel2:#eaf1f9;--text:#122a44;--muted:#5b7591;--accent:#0a68ff;--accent2:#e8f0fe;--border:#dbe6f2;--danger:#e0342f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none;cursor:pointer}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:8px}
+input,textarea{font-family:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:8px 16px}
+#burger{display:none;font-size:20px;background:none;padding:6px 10px}
+.logo{font-weight:800;font-size:19px;color:var(--accent);white-space:nowrap;cursor:pointer}
+.logo span{color:var(--text)}
+#searchForm{flex:1;display:flex;max-width:560px;margin:0 auto}
+#searchInput{flex:1;border-radius:8px 0 0 8px;border-right:none}
+#searchForm button{border-radius:0 8px 8px 0;background:var(--panel2);padding:0 14px}
+#btnUpload{background:var(--accent);color:#fff;padding:9px 16px;font-weight:600;white-space:nowrap}
+#cloudBar{font-size:12px;padding:4px 16px;text-align:center;font-weight:600}
+.cloud-ok{background:#d9f3e3;color:#146c37}
+.cloud-warn{background:#fff2cf;color:#8a6100}
+.cloud-err{background:#fde2e1;color:#a4262c}
+#cloudBar button{background:none;color:inherit;text-decoration:underline;font-size:12px;padding:0 2px}
+.layout{display:flex;min-height:calc(100vh - 66px)}
+nav{width:230px;background:var(--panel);border-right:1px solid var(--border);padding:14px 10px;flex-shrink:0;display:flex;flex-direction:column}
+nav .navitem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--text)}
+nav .navitem:hover{background:var(--panel2)}
+nav .navitem.active{background:var(--accent2);color:var(--accent)}
+nav hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+#navUser{margin-top:auto}
+main{flex:1;padding:20px;max-width:1200px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.vcard{cursor:pointer}
+.vcard .thumb{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#c9d6e4}
+.vcard .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vcard .thumb .nodur{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:34px;opacity:.5}
+.vcard .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;padding:2px 6px;border-radius:4px}
+.vcard .dur.short{left:6px;right:auto;background:var(--accent)}
+.vcard .vtitle{font-weight:600;margin-top:8px;line-height:1.3;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard .vmeta{font-size:12px;color:var(--muted);margin-top:4px}
+h2.pagetitle{margin-bottom:16px}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
+.watchwrap{display:flex;gap:24px;flex-wrap:wrap}
+.watchmain{flex:2;min-width:300px}
+.playerbox{background:#000;border-radius:12px;overflow:hidden}
+.playerbox video{width:100%;max-height:70vh;display:block;background:#000}
+.watchtitle{font-size:20px;font-weight:700;margin:12px 0 4px}
+.watchmeta{color:var(--muted);font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.watchmeta .chlink{font-weight:600;color:var(--text)}
+.watchmeta .chlink:hover{color:var(--accent)}
+.likebtn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);padding:7px 14px;border-radius:20px;font-weight:600}
+.likebtn.on{background:var(--accent2);color:var(--accent)}
+.descbox{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:12px;font-size:14px;white-space:pre-wrap}
+.sidevids{flex:1;min-width:280px}
+.sidevids .sv{display:flex;gap:10px;margin-bottom:12px;cursor:pointer}
+.sidevids .sv .st{width:140px;aspect-ratio:16/9;border-radius:8px;background:#c9d6e4;flex-shrink:0;overflow:hidden}
+.sidevids .sv img{width:100%;height:100%;object-fit:cover}
+.sidevids .sv b{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sidevids .sv small{color:var(--muted);font-size:12px}
+.comments{margin-top:20px}
+.cbox{display:flex;gap:10px;margin-bottom:14px}
+.cavatar{width:36px;height:36px;border-radius:50%;background:var(--accent2);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cbody{flex:1}
+.cbody .cauthor{font-weight:600;font-size:13px}
+.cbody .ctext{font-size:14px;margin-top:2px;white-space:pre-wrap}
+.cbody .creply{font-size:12px;color:var(--accent);cursor:pointer;margin-top:4px;background:none;padding:0}
+.replybox{margin-left:46px;border-left:2px solid var(--border);padding-left:12px}
+.modal{position:fixed;inset:0;background:rgba(10,25,45,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.mwin{background:var(--panel);border-radius:14px;padding:22px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.mwin h3{margin-bottom:14px}
+.mwin label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.mwin input,.mwin textarea{width:100%}
+.mwin .mbtns{display:flex;gap:10px;margin-top:16px}
+.btn-p{background:var(--accent);color:#fff;padding:10px 16px;font-weight:600;flex:1}
+.btn-s{background:var(--panel2);padding:10px 16px;font-weight:600}
+.errmsg{color:var(--danger);font-size:13px;margin-top:8px}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:6px}
+.tabs div{padding:10px 16px;cursor:pointer;font-weight:600;border-bottom:2px solid transparent}
+.tabs div.on{border-color:var(--accent);color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+#shortsView{position:fixed;inset:0;top:66px;background:#000;z-index:30;display:flex;justify-content:center;align-items:center}
+.shortslide{height:100%;width:100%;max-width:480px;position:relative;scroll-snap-align:start;flex-shrink:0}
+.shortslide video{width:100%;height:100%;object-fit:contain}
+.shortinfo{position:absolute;left:0;right:0;bottom:0;padding:60px 14px 20px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff}
+.shortinfo .chlink{color:#fff;font-weight:700}
+.shortacts{position:absolute;right:12px;bottom:80px;display:flex;flex-direction:column;gap:18px;align-items:center;color:#fff}
+.shortacts .sbtn{background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600}
+.shortacts .sbtn .ic{font-size:26px}
+.shortacts .sbtn.on{color:var(--accent)}
+#shortsScroll{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory}
+#shortsScroll::-webkit-scrollbar{display:none}
+#shortsClose{position:absolute;top:10px;right:12px;z-index:5;background:rgba(255,255,255,.15);color:#fff;font-size:14px;padding:6px 12px;border-radius:8px}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+.statcard{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+.statcard b{font-size:22px;display:block}
+.statcard span{font-size:12px;color:var(--muted)}
+.myrow{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
+.myrow .mt{width:120px;aspect-ratio:16/9;border-radius:8px;background:#c9d6e4;flex-shrink:0;overflow:hidden;cursor:pointer}
+.myrow img{width:100%;height:100%;object-fit:cover}
+.myrow .grow{flex:1;min-width:0}
+.myrow .del{color:var(--danger);background:var(--panel2);padding:6px 12px;font-size:12px}
+.chanhead{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+.chanava{width:64px;height:64px;border-radius:50%;background:var(--accent2);color:var(--accent);font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:40px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 20px;border-radius:10px;z-index:200;font-size:14px}
+.badge{background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px}
+@media(max-width:820px){
+#burger{display:block}
+nav{position:fixed;left:-260px;top:0;bottom:0;z-index:60;transition:left .2s}
+nav.open{left:0}
+main{padding:12px}
+#btnUpload span{display:none}
+#btnUpload{padding:9px 12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="burger">&#9776;</button>
+  <div class="logo" onclick="go('home')">Пространство <span>Видео</span></div>
+  <form id="searchForm"><input id="searchInput" placeholder="Поиск видео и каналов"><button>&#128269;</button></form>
+  <button id="btnUpload">&#65291; <span>Создать</span></button>
+</header>
+<div id="cloudBar" class="cloud-warn">Проверяем соединение с облаком…</div>
+<div class="layout">
+  <nav id="sidebar">
+    <div class="navitem" data-page="home">&#127968; Главная</div>
+    <div class="navitem" data-page="subs">&#128101; Подписки</div>
+    <div class="navitem" data-page="shorts">&#9889; Шортсы</div>
+    <div class="navitem" data-page="liked">&#10084;&#65039; Понравившиеся</div>
+    <div class="navitem" data-page="studio">&#128202; Студия канала</div>
+    <hr>
+    <div id="navUser"></div>
+  </nav>
+  <main id="main"></main>
+</div>
+<script>
+const CONFIG = {
+  supabaseUrl: 'https://qmwofgtdypznrxidahfk.supabase.co',
+  publishableKey: 'sb_publishable_WJCxezsY2dJp3udr-4LuiA_DXwnDpX8',
+  videoBucket: 'videos'
+};
+const API = CONFIG.supabaseUrl + '/rest/v1/';
+const HDR = {'apikey': CONFIG.publishableKey, 'Authorization': 'Bearer ' + CONFIG.publishableKey, 'Content-Type': 'application/json'};
+const STORE = CONFIG.supabaseUrl + '/storage/v1/object/' + CONFIG.videoBucket + '/';
+const STORE_PUBLIC = CONFIG.supabaseUrl + '/storage/v1/object/public/' + CONFIG.videoBucket + '/';
+
+let me = null, page = 'home';
+let session = null;
+try{ session = JSON.parse(localStorage.getItem('pv_session')||'null'); }catch(e){}
+
+function hashPwd(s){let h=5381;for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(36)+'.'+s.length}
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3000)}
+function fmtDur(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function fmtViews(n){n=n||0;if(n>=1000000)return(n/1000000).toFixed(1)+' млн';if(n>=1000)return(n/1000).toFixed(1)+' тыс.';return String(n)}
+function fmtAgo(iso){const d=(new Date(iso)-new Date())/1000;if(!(d>0))return'';if(d<60)return'только что';if(d<3600)return Math.floor(d/60)+' мин. назад';if(d<86400)return Math.floor(d/3600)+' ч. назад';return Math.floor(d/86400)+' дн. назад'}
+function avatarLetter(n){return (n||'?').trim().charAt(0).toUpperCase()}
+
+async function apiGet(table,params){
+  const q = new URLSearchParams(params||{}).toString();
+  const r = await fetch(API+table+(q?'?'+q:''),{headers:HDR});
+  if(!r.ok){throw new Error((await r.text()).slice(0,200))}
+  return r.json();
+}
+async function apiPost(table,body){
+  const r = await fetch(API+table,{method:'POST',headers:HDR,body:JSON.stringify(body)});
+  if(!r.ok){throw new Error((await r.text()).slice(0,200))}
+  return r.json();
+}
+async function apiPatch(table,match,body){
+  const q = new URLSearchParams(match).toString();
+  const r = await fetch(API+table+'?'+q,{method:'PATCH',headers:HDR,body:JSON.stringify(body)});
+  if(!r.ok){throw new Error((await r.text()).slice(0,200))}
+  return r.json();
+}
+async function apiDelete(table,match){
+  const q = new URLSearchParams(match).toString();
+  const r = await fetch(API+table+'?'+q,{method:'DELETE',headers:HDR});
+  if(!r.ok){throw new Error((await r.text()).slice(0,200))}
+}
+
+async function checkCloud(){
+  const bar = document.getElementById('cloudBar');
+  try{
+    await apiGet('videos',{select:'id',limit:1});
+    bar.className='cloud-ok';bar.textContent='Облако подключено \u2713';
+  }catch(e){
+    const m = String(e.message||e);
+    if(m.indexOf('relation')>=0||m.indexOf('does not exist')>=0||m.indexOf('schema cache')>=0){
+      bar.className='cloud-warn';
+      bar.innerHTML='Таблицы в облаке не созданы — <button onclick="showSqlHelp()">SQL-скрипт</button>';
+    }else{
+      bar.className='cloud-err';
+      bar.textContent='Нет соединения с облаком: '+m+' Проверьте интернет и обновите страницу.';
+    }
+  }
+}
+function showSqlHelp(){
+  const sql = 'create table if not exists users (id text primary key, username text unique not null, channel_name text not null, pwd text not null, created_at timestamptz default now());\n'
+    + 'create table if not exists videos (id uuid primary key default gen_random_uuid(), user_id text not null, username text not null, title text not null, descr text default \'\', url text not null, thumb_url text, dur numeric, is_short boolean default false, views int default 0, created_at timestamptz default now());\n'
+    + 'create table if not exists comments (id uuid primary key default gen_random_uuid(), video_id uuid not null, user_id text not null, username text not null, body text not null, reply_to text, created_at timestamptz default now());\n'
+    + 'create table if not exists likes (id uuid primary key default gen_random_uuid(), video_id uuid not null, user_id text not null, created_at timestamptz default now(), unique(video_id, user_id));\n'
+    + 'create table if not exists subscriptions (id uuid primary key default gen_random_uuid(), subscriber text not null, channel text not null, created_at timestamptz default now(), unique(subscriber, channel));\n'
+    + 'grant usage on schema public to anon, authenticated;\n'
+    + 'grant select, insert, update, delete on all tables in schema public to anon, authenticated;\n'
+    + 'alter table users disable row level security;\nalter table videos disable row level security;\nalter table comments disable row level security;\nalter table likes disable row level security;\nalter table subscriptions disable row level security;';
+  openModal('<h3>SQL-скрипт для базы</h3><div class="hint">Откройте supabase.com, ваш проект, SQL Editor, New query. Вставьте скрипт, нажмите Run. Затем обновите страницу сайта.</div>'
+    + '<textarea style="width:100%;height:240px;font-family:monospace;font-size:11px;margin-top:8px" readonly>'+esc(sql)+'</textarea>'
+    + '<div class="mbtns"><button class="btn-p" id="copySql">Скопировать скрипт</button><button class="btn-s" onclick="closeModal()">Закрыть</button></div>');
+  document.getElementById('copySql').onclick = ()=>{navigator.clipboard.writeText(sql).then(()=>toast('Скрипт скопирован')).catch(()=>toast('Скопируйте вручную'))};
+}
+
+function go(p, arg){
+  page = p;
+  document.querySelectorAll('nav .navitem').forEach(n=>n.classList.toggle('active', n.dataset.page===p));
+  closeSidebar();
+  if(p==='home') renderHome();
+  else if(p==='subs') renderSubs();
+  else if(p==='shorts') renderShorts(arg);
+  else if(p==='liked') renderLiked();
+  else if(p==='studio') renderStudio();
+  else if(p==='channel') renderChannel(arg);
+  else if(p==='watch') renderWatch(arg);
+}
+document.querySelectorAll('nav .navitem').forEach(n=>n.onclick=()=>go(n.dataset.page));
+function openSidebar(){document.getElementById('sidebar').classList.add('open');const o=document.createElement('div');o.className='overlay';o.id='ovl';o.onclick=closeSidebar;document.body.appendChild(o)}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');const o=document.getElementById('ovl');if(o)o.remove()}
+document.getElementById('burger').onclick=()=>{document.getElementById('sidebar').classList.contains('open')?closeSidebar():openSidebar()};
+document.getElementById('searchForm').onsubmit=e=>{e.preventDefault();renderSearch(document.getElementById('searchInput').value.trim())};
+document.getElementById('btnUpload').onclick=()=>{ if(!me){openAuth('reg');return} openUpload(); };
+
+function renderNavUser(){
+  const box = document.getElementById('navUser');
+  if(me){
+    box.innerHTML = '<div class="navitem" onclick="go(\'channel\',\''+esc(me.username)+'\')"><div class="chanava" style="width:32px;height:32px;font-size:14px">'+avatarLetter(me.channel_name)+'</div><div style="overflow:hidden"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(me.channel_name)+'</div><div style="font-size:11px;color:var(--muted)">@'+esc(me.username)+'</div></div></div>'
+      + '<div class="navitem" onclick="logout()">\uD83D\uDEAA Выйти</div>';
+  }else{
+    box.innerHTML = '<div class="navitem" onclick="openAuth(\'login\')">\uD83D\uDD11 Войти или создать канал</div>';
+  }
+}
+function logout(){me=null;session=null;localStorage.removeItem('pv_session');renderNavUser();go('home');toast('Вы вышли из аккаунта')}
+
+function openAuth(tab){
+  openModal('<div class="tabs"><div class="'+(tab==='login'?'on':'')+'" onclick="openAuth(\'login\')">Вход</div><div class="'+(tab==='reg'?'on':'')+'" onclick="openAuth(\'reg\')">Регистрация</div></div>'
+    + '<form id="authForm"><label>Логин</label><input name="username" required autocomplete="username">'
+    + (tab==='reg'?'<label>Название канала</label><input name="channel" required>':'')
+    + '<label>Пароль</label><input name="pwd" type="password" required autocomplete="current-password">'
+    + (tab==='reg'?'<label>Повторите пароль</label><input name="pwd2" type="password" required>':'')
+    + '<div class="errmsg" id="authErr"></div><div class="mbtns"><button class="btn-p">'+(tab==='login'?'Войти':'Создать канал')+'</button></div></form>');
+  document.getElementById('authForm').onsubmit = async e=>{
+    e.preventDefault();
+    const f = e.target, u = f.username.value.trim().toLowerCase(), p = f.pwd.value;
+    const err = document.getElementById('authErr');
+    try{
+      if(tab==='reg'){
+        if(!/^[a-z0-9_]{3,20}$/.test(u)){err.textContent='Логин: 3–20 латинских букв, цифр и знак _';return}
+        if(p !== f.pwd2.value){err.textContent='Пароли не совпадают';return}
+        if(p.length<4){err.textContent='Пароль минимум 4 символа';return}
+        const ch = f.channel.value.trim();
+        if(ch.length<2){err.textContent='Название канала минимум 2 символа';return}
+        const ex = await apiGet('users',{username:'eq.'+u,select:'username'});
+        if(ex.length){err.textContent='Такой логин уже занят';return}
+        const id = 'u_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+        await apiPost('users',{id:id, username:u, channel_name:ch, pwd:hashPwd(p)});
+        me = {id:id, username:u, channel_name:ch};
+      }else{
+        const rows = await apiGet('users',{username:'eq.'+u,select:'*'});
+        if(!rows.length || rows[0].pwd !== hashPwd(p)){err.textContent='Неверный логин или пароль';return}
+        me = {id:rows[0].id, username:rows[0].username, channel_name:rows[0].channel_name};
+      }
+      session = {username:me.username};
+      localStorage.setItem('pv_session', JSON.stringify(session));
+      closeModal(); renderNavUser(); go(page==='shorts'?'shorts':'home');
+      toast(tab==='reg'?'Канал создан!':'С возвращением, '+me.channel_name+'!');
+    }catch(ex){err.textContent='Ошибка: '+ex.message}
+  };
+}
+async function restoreSession(){
+  if(!session)return;
+  try{
+    const rows = await apiGet('users',{username:'eq.'+session.username,select:'*'});
+    if(rows.length) me = {id:rows[0].id, username:rows[0].username, channel_name:rows[0].channel_name};
+  }catch(e){}
+}
+
+function openModal(html){
+  closeModal();
+  const d = document.createElement('div');d.className='modal';d.id='modal';d.innerHTML='<div class="mwin">'+html+'</div>';
+  d.onclick=e=>{if(e.target===d)closeModal()};
+  document.body.appendChild(d);
+}
+function closeModal(){const m=document.getElementById('modal');if(m)m.remove()}
+
+function openUpload(){
+  openModal('<h3>Публикация видео</h3><form id="upForm">'
+    + '<label>Видеофайл (до 50 МБ)</label><input type="file" name="file" accept="video/*" required style="width:100%">'
+    + '<label>Название</label><input name="title" required maxlength="100" placeholder="Как называется видео">'
+    + '<label>Описание (необязательно)</label><textarea name="descr" rows="3" maxlength="1000"></textarea>'
+    + '<div class="hint" id="durHint">Длительность определится после выбора файла: до 2 минут — Шортсы, дольше — Главная.</div>'
+    + '<div class="errmsg" id="upErr"></div>'
+    + '<div class="mbtns"><button class="btn-p" type="submit">Опубликовать</button><button class="btn-s" type="button" onclick="closeModal()">Отмена</button></div></form>');
+  let dur = null, isShort = false;
+  const f = document.getElementById('upForm');
+  f.file.onchange = ()=>{
+    const v = f.file.files[0];
+    if(!v)return;
+    if(v.size > 50*1024*1024){document.getElementById('upErr').textContent='Файл больше 50 МБ — уменьшите качество видео.';f.file.value='';return}
+    const vv = document.createElement('video');vv.preload='metadata';vv.src=URL.createObjectURL(v);
+    vv.onloadedmetadata = ()=>{dur = vv.duration; isShort = dur <= 120;
+      document.getElementById('durHint').textContent = 'Длительность: '+fmtDur(dur)+' — пойдёт в '+(isShort?'Шортсы (до 2 мин)':'Главную ленту');};
+  };
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const err = document.getElementById('upErr');
+    err.textContent = 'Загрузка… не закрывайте окно';
+    try{
+      const file = f.file.files[0];
+      const ext = (file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
+      const path = me.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + ext;
+      const up = await fetch(STORE + path, {method:'POST', headers:{'apikey':CONFIG.publishableKey,'Authorization':'Bearer '+CONFIG.publishableKey,'Content-Type':file.type||'video/mp4'}, body:file});
+      if(!up.ok) throw new Error('Хранилище: '+(await up.text()).slice(0,150));
+      const url = STORE_PUBLIC + path;
+      let thumb = null;
+      try{
+        const vv = document.createElement('video');vv.src=url;vv.muted=true;
+        await new Promise((res,rej)=>{vv.onloadeddata=()=>{try{vv.currentTime=Math.min(1,(dur||2)/3)}catch(x){res()}};vv.onseeked=res;vv.onerror=rej;setTimeout(rej,9000)});
+        const c = document.createElement('canvas');c.width=480;c.height=270;
+        c.getContext('2d').drawImage(vv,0,0,480,270);
+        const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+        if(blob){
+          const tpath = 'thumbs/' + path + '.jpg';
+          const tu = await fetch(STORE + tpath, {method:'POST', headers:{'apikey':CONFIG.publishableKey,'Authorization':'Bearer '+CONFIG.publishableKey,'Content-Type':'image/jpeg'}, body:blob});
+          if(tu.ok) thumb = STORE_PUBLIC + tpath;
+        }
+      }catch(e2){}
+      await apiPost('videos',{user_id:me.id, username:me.username, title:f.title.value.trim(), descr:f.descr.value.trim(), url:url, thumb_url:thumb, dur:dur?Math.round(dur):null, is_short:isShort});
+      closeModal(); toast(isShort?'Опубликовано! Смотрите в Шортсах':'Опубликовано!');
+      go('home');
+    }catch(ex){err.textContent='Ошибка: '+ex.message}
+  };
+}
+
+function vcardHTML(v){
+  const th = v.thumb_url ? '<img src="'+esc(v.thumb_url)+'" loading="lazy">' : '<div class="nodur">\u25B6</div>';
+  return '<div class="vcard" onclick="go(\'watch\',\''+v.id+'\')">'
+    + '<div class="thumb">'+th+'<span class="dur'+(v.is_short?' short':'')+'">'+(v.is_short?'Шортс ':'')+fmtDur(v.dur)+'</span></div>'
+    + '<div class="vtitle">'+esc(v.title)+'</div>'
+    + '<div class="vmeta">'+esc(v.username)+' \u2022 '+fmtViews(v.views)+' просм. \u2022 '+fmtAgo(v.created_at)+'</div></div>';
+}
+
+async function renderHome(){
+  const m = document.getElementById('main');
+  m.innerHTML = '<h2 class="pagetitle">Главная</h2><div class="spinner"></div>';
+  try{
+    const vids = await apiGet('videos',{select:'*','is_short':'eq.false',order:'created_at.desc',limit:60});
+    let shorts = [];
+    try{ shorts = await apiGet('videos',{select:'*',is_short:'eq.true',order:'created_at.desc',limit:8}); }catch(e){}
+    let html = '<h2 class="pagetitle">Главная</h2>';
+    if(shorts.length){
+      html += '<h3 style="margin-bottom:10px">\u26A1 Шортсы</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'
+        + shorts.map(s=>'<div class="vcard" onclick="go(\'shorts\',\''+s.id+'\')"><div class="thumb" style="aspect-ratio:9/16">'+(s.thumb_url?'<img src="'+esc(s.thumb_url)+'">':'<div class="nodur">\u25B6</div>')+'<span class="dur short">Шортс</span></div><div class="vtitle" style="-webkit-line-clamp:1">'+esc(s.title)+'</div><div class="vmeta">'+fmtViews(s.views)+' просм.</div></div>').join('')
+        + '</div><div style="height:22px"></div>';
+    }
+    html += '<div class="grid">'+(vids.length?vids.map(vcardHTML).join(''):'<div class="empty">Пока нет видео. Нажмите «Создать», чтобы опубликовать первое!</div>')+'</div>';
+    m.innerHTML = html;
+  }catch(e){m.innerHTML='<div class="empty">Ошибка загрузки: '+esc(e.message)+'</div>'}
+}
+
+async function renderSubs(){
+  const m = document.getElementById('main');
+  if(!me){m.innerHTML='<div class="empty">Войдите, чтобы видеть видео каналов, на которые вы подписаны</div>';return}
+  m.innerHTML = '<h2 class="pagetitle">Подписки</h2><div class="spinner"></div>';
+  try{
+    const subs = await apiGet('subscriptions',{subscriber:'eq.'+me.id,select:'channel'});
+    if(!subs.length){m.innerHTML='<h2 class="pagetitle">Подписки</h2><div class="empty">Вы ещё ни на кого не подписаны</div>';return}
+    const chans = subs.map(s=>'"'+s.channel+'"').join(',');
+    const vids = await apiGet('videos',{select:'*',user_id:'in.('+chans+')',order:'created_at.desc',limit:60});
+    m.innerHTML = '<h2 class="pagetitle">Подписки</h2><div class="grid">'+(vids.length?vids.map(vcardHTML).join(''):'<div class="empty">У ваших каналов пока нет видео</div>')+'</div>';
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+
+async function renderLiked(){
+  const m = document.getElementById('main');
+  if(!me){m.innerHTML='<div class="empty">Войдите, чтобы видеть понравившиеся видео</div>';return}
+  m.innerHTML = '<h2 class="pagetitle">Понравившиеся</h2><div class="spinner"></div>';
+  try{
+    const likes = await apiGet('likes',{user_id:'eq.'+me.id,select:'video_id',order:'created_at.desc'});
+    if(!likes.length){m.innerHTML='<h2 class="pagetitle">Понравившиеся</h2><div class="empty">Вы ещё не ставили лайки</div>';return}
+    const ids = likes.map(l=>'"'+l.video_id+'"').join(',');
+    const vids = await apiGet('videos',{select:'*',id:'in.('+ids+')'});
+    const order = {}; likes.forEach((l,i)=>order[l.video_id]=i);
+    vids.sort((a,b)=>(order[a.id]||0)-(order[b.id]||0));
+    m.innerHTML = '<h2 class="pagetitle">Понравившиеся</h2><div class="grid">'+vids.map(vcardHTML).join('')+'</div>';
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+
+async function renderSearch(q){
+  const m = document.getElementById('main');
+  if(!q){go('home');return}
+  m.innerHTML = '<h2 class="pagetitle">Поиск: «'+esc(q)+'»</h2><div class="spinner"></div>';
+  try{
+    const vids = await apiGet('videos',{select:'*',title:'ilike.*'+q+'*',order:'created_at.desc',limit:60});
+    const chans = await apiGet('users',{select:'username,channel_name',channel_name:'ilike.*'+q+'*'});
+    let html = '<h2 class="pagetitle">Поиск: «'+esc(q)+'»</h2>';
+    if(chans.length){
+      html += '<h3 style="margin-bottom:10px">Каналы</h3>' + chans.map(c=>'<div class="navitem" style="max-width:420px" onclick="go(\'channel\',\''+esc(c.username)+'\')"><div class="chanava" style="width:40px;height:40px;font-size:16px">'+avatarLetter(c.channel_name)+'</div><b>'+esc(c.channel_name)+'</b><span style="color:var(--muted);font-size:12px">@'+esc(c.username)+'</span></div>').join('') + '<div style="height:14px"></div>';
+    }
+    html += '<h3 style="margin-bottom:10px">Видео</h3><div class="grid">'+(vids.length?vids.map(vcardHTML).join(''):'<div class="empty">Ничего не найдено</div>')+'</div>';
+    m.innerHTML = html;
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+
+async function renderChannel(username){
+  if(!username){go('home');return}
+  const m = document.getElementById('main');
+  m.innerHTML = '<div class="spinner"></div>';
+  try{
+    const rows = await apiGet('users',{username:'eq.'+username,select:'*'});
+    if(!rows.length){m.innerHTML='<div class="empty">Канал не найден</div>';return}
+    const u = rows[0];
+    const vids = await apiGet('videos',{select:'*',user_id:'eq.'+u.id,order:'created_at.desc',limit:60});
+    const subs = await apiGet('subscriptions',{channel:'eq.'+u.id,select:'subscriber'});
+    let isSub = false;
+    if(me){
+      const s = await apiGet('subscriptions',{subscriber:'eq.'+me.id,channel:'eq.'+u.id,select:'id'});
+      isSub = s.length>0;
+    }
+    const totalViews = vids.reduce((a,v)=>a+(v.views||0),0);
+    m.innerHTML = '<div class="chanhead"><div class="chanava">'+avatarLetter(u.channel_name)+'</div>'
+      + '<div style="flex:1"><div style="font-size:20px;font-weight:700">'+esc(u.channel_name)+'</div>'
+      + '<div style="color:var(--muted);font-size:13px">@'+esc(u.username)+' \u2022 '+subs.length+' подписчиков \u2022 '+vids.length+' видео \u2022 '+fmtViews(totalViews)+' просмотров</div></div>'
+      + (me && me.id!==u.id ? '<button class="subbtn '+(isSub?'on':'')+'" id="subBtn">'+(isSub?'\u2713 Вы подписаны':'Подписаться')+'</button>':'')
+      + '</div><div class="grid">'+(vids.length?vids.map(vcardHTML).join(''):'<div class="empty">На канале пока нет видео</div>')+'</div>';
+    const sb = document.getElementById('subBtn');
+    if(sb) sb.onclick = async ()=>{
+      if(!me){openAuth('login');return}
+      try{
+        if(isSub) await apiDelete('subscriptions',{subscriber:'eq.'+me.id,channel:'eq.'+u.id});
+        else await apiPost('subscriptions',{subscriber:me.id,channel:u.id});
+        renderChannel(username);
+      }catch(e){toast('Ошибка: '+e.message)}
+    };
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+
+async function renderWatch(id){
+  const m = document.getElementById('main');
+  m.innerHTML = '<div class="spinner"></div>';
+  try{
+    const rows = await apiGet('videos',{id:'eq.'+id,select:'*'});
+    if(!rows.length){m.innerHTML='<div class="empty">Видео не найдено</div>';return}
+    const v = rows[0];
+    apiPatch('videos',{id:'eq.'+id},{views:(v.views||0)+1}).catch(()=>{});
+    let ch = {username:v.username, channel_name:v.username, id:v.user_id};
+    try{
+      const cr = await apiGet('users',{id:'eq.'+v.user_id,select:'*'});
+      if(cr.length) ch = cr[0];
+    }catch(e){}
+    const likes = await apiGet('likes',{video_id:'eq.'+id,select:'user_id'});
+    const liked = !!(me && likes.some(l=>l.user_id===me.id));
+    let others = [], recent = [];
+    try{ others = await apiGet('videos',{select:'*',user_id:'eq.'+v.user_id,id:'neq.'+id,order:'created_at.desc',limit:10}); }catch(e){}
+    try{ recent = await apiGet('videos',{select:'*',id:'neq.'+id,is_short:'eq.false',order:'created_at.desc',limit:10}); }catch(e){}
+    m.innerHTML = '<div class="watchwrap"><div class="watchmain">'
+      + '<div class="playerbox"><video id="mainVid" controls playsinline src="'+esc(v.url)+'"></video></div>'
+      + '<div class="watchtitle">'+esc(v.title)+'</div>'
+      + '<div class="watchmeta"><span class="chlink" onclick="go(\'channel\',\''+esc(ch.username)+'\')">'+esc(ch.channel_name)+'</span>'
+      + '<span>'+fmtViews(v.views)+' просмотров \u2022 '+fmtAgo(v.created_at)+'</span>'
+      + '<button class="likebtn '+(liked?'on':'')+'" id="likeBtn">\u2764\uFE0F <span id="likeCnt">'+likes.length+'</span></button></div>'
+      + (v.descr?'<div class="descbox">'+esc(v.descr)+'</div>':'')
+      + '<div class="comments"><h3 style="margin-bottom:12px">Комментарии <span id="cCount"></span></h3>'
+      + (me?'<form id="cForm" style="margin-bottom:16px"><input name="body" placeholder="Ваш комментарий…" style="width:100%" required maxlength="500"></form>':'<div class="hint" style="margin-bottom:14px">Войдите, чтобы комментировать</div>')
+      + '<div id="cList"></div></div></div>'
+      + '<div class="sidevids"><h3 style="margin-bottom:10px">Ещё с канала</h3>'
+      + (others.length?others.map(svHTML).join(''):'<div class="hint">Больше видео на канале нет</div>')
+      + '<h3 style="margin:16px 0 10px">Недавно опубликованные</h3>'
+      + recent.map(svHTML).join('') + '</div></div>';
+    const lb = document.getElementById('likeBtn');
+    lb.onclick = async ()=>{
+      if(!me){openAuth('login');return}
+      try{
+        if(liked){await apiDelete('likes',{video_id:'eq.'+id,user_id:'eq.'+me.id});lb.classList.remove('on');lb.querySelector('#likeCnt').textContent=Math.max(0,likes.length-1)}
+        else{await apiPost('likes',{video_id:id,user_id:me.id});lb.classList.add('on');lb.querySelector('#likeCnt').textContent=likes.length+1}
+      }catch(e){toast('Ошибка: '+e.message)}
+    };
+    if(me) document.getElementById('cForm').onsubmit = e=>{
+      e.preventDefault();
+      const body = e.target.body.value.trim();
+      if(!body)return;
+      apiPost('comments',{video_id:id,user_id:me.id,username:me.username,body:body}).then(()=>renderWatch(id)).catch(ex=>toast('Ошибка: '+ex.message));
+    };
+    renderComments(id, me);
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+function svHTML(o){
+  return '<div class="sv" onclick="go(\'watch\',\''+o.id+'\')"><div class="st">'+(o.thumb_url?'<img src="'+esc(o.thumb_url)+'">':'')+'</div><div><b>'+esc(o.title)+'</b><small>'+esc(o.username)+' \u2022 '+fmtViews(o.views)+' просм.</small></div></div>';
+}
+async function renderComments(vid, user){
+  try{
+    const list = await apiGet('comments',{video_id:'eq.'+vid,select:'*',order:'created_at.asc'});
+    const cc = document.getElementById('cCount'); if(cc) cc.textContent = '('+list.length+')';
+    const box = document.getElementById('cList'); if(!box)return;
+    const top = list.filter(c=>!c.reply_to);
+    box.innerHTML = top.length? top.map(c=>{
+      const replies = list.filter(r=>r.reply_to===c.id);
+      return cboxHTML(c) + (replies.length?'<div class="replybox">'+replies.map(r=>cboxHTML(r)).join('')+'</div>':'');
+    }).join('') : '<div class="hint">Комментариев пока нет</div>';
+    box.querySelectorAll('.creply').forEach(b=>b.onclick=()=>{
+      const inp = document.querySelector('#cForm input[name=body]');
+      if(user && inp){inp.value='@'+b.dataset.author+' ';inp.focus()}
+      else if(!user) openAuth('login');
+    });
+  }catch(e){}
+}
+function cboxHTML(c){
+  return '<div class="cbox"><div class="cavatar">'+avatarLetter(c.username)+'</div><div class="cbody"><div class="cauthor">'+esc(c.username)+'</div><div class="ctext">'+esc(c.body)+'</div><button class="creply" data-author="'+esc(c.username)+'">Ответить</button></div></div>';
+}
+
+async function renderShorts(startId){
+  const m = document.getElementById('main');
+  m.innerHTML = '<div class="spinner"></div>';
+  try{
+    const vids = await apiGet('videos',{select:'*',is_short:'eq.true',order:'created_at.desc',limit:50});
+    if(!vids.length){m.innerHTML='<h2 class="pagetitle">\u26A1 Шортсы</h2><div class="empty">Шортсов пока нет. Загрузите вертикальное видео до 2 минут — оно автоматически попадёт сюда!</div>';return}
+    m.innerHTML = '';
+    const shell = document.createElement('div');
+    shell.id = 'shortsView';
+    shell.innerHTML = '<button id="shortsClose">\u2715 Закрыть</button><div id="shortsScroll"></div>';
+    m.appendChild(shell);
+    const sc = shell.querySelector('#shortsScroll');
+    sc.innerHTML = vids.map(v=>'<div class="shortslide" data-vid="'+v.id+'">'
+      + '<video src="'+esc(v.url)+'" loop playsinline muted></video>'
+      + '<div class="shortinfo"><a class="chlink" data-ch="'+esc(v.username)+'">'+esc(v.username)+'</a><div style="font-weight:600;margin-top:4px">'+esc(v.title)+'</div></div>'
+      + '<div class="shortacts"><button class="sbtn like" data-vid="'+v.id+'"><span class="ic">\u2764\uFE0F</span><span class="lc">…</span></button>'
+      + '<button class="sbtn cm" data-vid="'+v.id+'"><span class="ic">\uD83D\uDCAC</span><span>Комм.</span></button></div></div>').join('');
+    shell.querySelector('#shortsClose').onclick = ()=>go('home');
+    let current = null;
+    const playVisible = ()=>{
+      let best=null, bestTop=1e9;
+      Array.prototype.forEach.call(sc.children, s=>{const t=Math.abs(s.getBoundingClientRect().top);if(t<bestTop){bestTop=t;best=s}});
+      if(!best || best===current)return;
+      Array.prototype.forEach.call(sc.children, s=>{if(s!==best)s.querySelector('video').pause()});
+      current = best;
+      const nv = best.querySelector('video');nv.muted=true;nv.play().catch(()=>{});
+      const vid = best.dataset.vid;
+      apiGet('likes',{video_id:'eq.'+vid,select:'user_id'}).then(ls=>{
+        const b = best.querySelector('.sbtn.like');
+        b.querySelector('.lc').textContent = ls.length;
+        b.classList.toggle('on', !!(me && ls.some(l=>l.user_id===me.id)));
+      }).catch(()=>{});
+      const meta = vids.find(x=>x.id===vid);
+      if(meta){meta.views=(meta.views||0)+1;apiPatch('videos',{id:'eq.'+vid},{views:meta.views}).catch(()=>{})}
+    };
+    sc.addEventListener('scroll', ()=>{clearTimeout(sc._t);sc._t=setTimeout(playVisible,120)});
+    sc.addEventListener('click', e=>{
+      const chLink = e.target.closest('.chlink');
+      if(chLink){go('channel',chLink.dataset.ch);return}
+      const likeBtn = e.target.closest('.sbtn.like');
+      if(likeBtn){toggleShortLike(likeBtn);return}
+      const cmBtn = e.target.closest('.sbtn.cm');
+      if(cmBtn){openShortComments(cmBtn.dataset.vid);return}
+      if(current){const v=current.querySelector('video');if(v.paused)v.play();else v.pause()}
+    });
+    if(startId){
+      const el = sc.querySelector('[data-vid="'+startId+'"]');
+      if(el) el.scrollIntoView();
+    }
+    current = null; playVisible();
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+async function toggleShortLike(btn){
+  if(!me){openAuth('login');return}
+  const vid = btn.dataset.vid;
+  const on = btn.classList.contains('on');
+  try{
+    if(on){await apiDelete('likes',{video_id:'eq.'+vid,user_id:'eq.'+me.id});const c=btn.querySelector('.lc');c.textContent=Math.max(0,parseInt(c.textContent||'1')-1)}
+    else{await apiPost('likes',{video_id:vid,user_id:me.id});const c=btn.querySelector('.lc');c.textContent=(parseInt(c.textContent||'0')||0)+1}
+    btn.classList.toggle('on');
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+function openShortComments(vid){
+  openModal('<h3>Комментарии</h3><div id="mCList" style="max-height:50vh;overflow:auto"><div class="spinner"></div></div>'
+    + (me?'<form id="mCForm" style="margin-top:10px;display:flex;gap:8px"><input name="body" placeholder="Комментарий…" style="flex:1" required maxlength="500"><button class="btn-p" type="submit">\u27A4</button></form>':'<div class="hint">Войдите, чтобы комментировать</div>'));
+  loadModalComments(vid);
+}
+async function loadModalComments(vid){
+  try{
+    const list = await apiGet('comments',{video_id:'eq.'+vid,select:'*',order:'created_at.asc'});
+    document.getElementById('mCList').innerHTML = list.length? list.map(cboxHTML).join('') : '<div class="hint">Пока нет комментариев</div>';
+    const f = document.getElementById('mCForm');
+    if(f) f.onsubmit = async e=>{e.preventDefault();const b=e.target.body.value.trim();if(!b)return;
+      try{await apiPost('comments',{video_id:vid,user_id:me.id,username:me.username,body:b});e.target.body.value='';loadModalComments(vid)}catch(ex){toast('Ошибка: '+ex.message)}};
+  }catch(e){document.getElementById('mCList').innerHTML='<div class="errmsg">Ошибка: '+esc(e.message)+'</div>'}
+}
+
+async function renderStudio(){
+  const m = document.getElementById('main');
+  if(!me){m.innerHTML='<div class="empty">Войдите, чтобы открыть студию канала</div>';return}
+  m.innerHTML = '<h2 class="pagetitle">Студия канала</h2><div class="spinner"></div>';
+  try{
+    const vids = await apiGet('videos',{select:'*',user_id:'eq.'+me.id,order:'created_at.desc'});
+    const subs = await apiGet('subscriptions',{channel:'eq.'+me.id,select:'subscriber'});
+    const totalViews = vids.reduce((a,v)=>a+(v.views||0),0);
+    m.innerHTML = '<h2 class="pagetitle">Студия канала</h2>'
+      + '<div class="statgrid"><div class="statcard"><b>'+vids.length+'</b><span>видео</span></div>'
+      + '<div class="statcard"><b>'+fmtViews(totalViews)+'</b><span>всего просмотров</span></div>'
+      + '<div class="statcard"><b>'+subs.length+'</b><span>подписчиков</span></div></div>'
+      + '<button class="btn-p" style="max-width:220px" onclick="openUpload()">\uFF0B Загрузить видео</button>'
+      + '<h3 style="margin:20px 0 10px">Мои видео</h3>'
+      + (vids.length? vids.map(v=>'<div class="myrow"><div class="mt" onclick="go(\'watch\',\''+v.id+'\')">'+(v.thumb_url?'<img src="'+esc(v.thumb_url)+'">':'')+'</div><div class="grow"><b>'+esc(v.title)+'</b><div style="font-size:12px;color:var(--muted)">'+fmtViews(v.views)+' просм. \u2022 '+fmtAgo(v.created_at)+(v.is_short?' \u2022 <span class="badge">Шортс</span>':'')+'</div></div><button class="del" data-del="'+v.id+'">Удалить</button></div>').join('') : '<div class="empty">Вы пока ничего не публиковали</div>');
+    m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delVideo(b.dataset.del));
+  }catch(e){m.innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>'}
+}
+async function delVideo(id){
+  if(!confirm('Удалить это видео безвозвратно?'))return;
+  try{
+    const rows = await apiGet('videos',{id:'eq.'+id,select:'url,thumb_url'});
+    if(rows.length){
+      ['url','thumb_url'].forEach(k=>{
+        const u = rows[0][k];
+        if(!u)return;
+        const marker = '/object/public/'+CONFIG.videoBucket+'/';
+        const i = u.indexOf(marker);
+        if(i>=0){
+          const path = decodeURIComponent(u.slice(i+marker.length));
+          fetch(STORE+path,{method:'DELETE',headers:{'apikey':CONFIG.publishableKey,'Authorization':'Bearer '+CONFIG.publishableKey}}).catch(()=>{});
+        }
+      });
+    }
+    await apiDelete('likes',{video_id:'eq.'+id});
+    await apiDelete('comments',{video_id:'eq.'+id});
+    await apiDelete('videos',{id:'eq.'+id});
+    toast('Видео удалено');renderStudio();
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+
+(async function init(){
+  await checkCloud();
+  await restoreSession();
+  renderNavUser();
+  go('home');
+  setInterval(checkCloud, 60000);
+})();
+</script>
+</body>
+</html>
